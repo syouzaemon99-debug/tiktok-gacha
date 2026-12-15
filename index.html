@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>TikTokクリエイターガチャ</title>
+<style>
+  :root {
+    --bg: #0b0c10; --card-bg: #161822; --text: #f3f4f6; --sub: #9ca3af;
+    --accent: #fe2c55; --cyan: #25f4ee; --dev: #f59e0b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", sans-serif; user-select: none; -webkit-user-select: none; }
+  body { background: var(--bg); color: var(--text); max-width: 480px; margin: 0 auto; min-height: 100vh; padding-bottom: 40px; overflow-x: hidden; }
+  header { display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; background: #12141c; border-bottom: 1px solid #262936; position: sticky; top: 0; z-index: 10; }
+  .logo { font-weight: 900; font-size: 17px; letter-spacing: -0.5px; }
+  .logo span { color: var(--accent); }
+  .dev-tag { background: var(--dev); color: #000; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 4px; margin-left: 6px; vertical-align: middle; }
+  .head-right { display: flex; align-items: center; gap: 8px; }
+  .sound-btn { background: #222533; border: 1px solid #35394d; color: #fff; padding: 4px 9px; border-radius: 16px; font-size: 13px; cursor: pointer; }
+  .pt-badge { background: #222533; padding: 5px 11px; border-radius: 20px; font-size: 13px; font-weight: 800; color: var(--cyan); border: 1px solid rgba(37,244,238,0.3); }
+
+  .tabs { display: flex; background: #12141c; border-bottom: 1px solid #262936; }
+  .tab { flex: 1; text-align: center; padding: 12px 4px; font-size: 13px; font-weight: 700; color: var(--sub); cursor: pointer; border-bottom: 2px solid transparent; }
+  .tab.active { color: #fff; border-bottom-color: var(--accent); }
+  .tab.dev-only { display: none; color: var(--dev); }
+  body.is-dev .tab.dev-only { display: block; }
+
+  .section { display: none; padding: 14px; }
+  .section.active { display: block; }
+
+  .pack-selector { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 10px; margin-bottom: 10px; scrollbar-width: none; }
+  .pack-selector::-webkit-scrollbar { display: none; }
+  .p-chip { flex: 0 0 auto; padding: 8px 12px; border-radius: 10px; background: #1a1d28; border: 1px solid #2e3244; font-size: 12px; font-weight: 700; color: var(--sub); cursor: pointer; }
+  .p-chip.active { background: #262a3a; color: #fff; border-color: var(--cyan); }
+  .p-chip.locked { opacity: 0.65; border-style: dashed; }
+
+  .pack-box { background: linear-gradient(135deg, #1b1e2b 0%, #11131b 100%); border: 2px solid #2f3346; border-radius: 18px; padding: 22px 16px; text-align: center; margin-bottom: 14px; box-shadow: 0 12px 30px rgba(0,0,0,0.6); }
+  .pack-title { font-size: 20px; font-weight: 900; margin-bottom: 4px; }
+  .pack-desc { font-size: 12px; color: var(--sub); margin-bottom: 16px; }
+  .pack-visual { width: 140px; height: 195px; margin: 0 auto 18px; border-radius: 14px; display: flex; flex-direction: column; justify-content: center; align-items: center; font-weight: 900; font-size: 17px; box-shadow: 0 10px 25px rgba(0,0,0,0.5); border: 2px solid rgba(255,255,255,0.28); }
+  .theme-std { background: linear-gradient(145deg, #fe2c55, #14161f 55%, #25f4ee); }
+  .theme-ent { background: linear-gradient(145deg, #f97316, #1e1b2e 55%, #ec4899); }
+  .theme-lif { background: linear-gradient(145deg, #10b981, #141e26 55%, #3b82f6); }
+  .theme-leg { background: linear-gradient(145deg, #eab308, #2a183b 50%, #25f4ee); box-shadow: 0 0 25px rgba(234,179,8,0.45); }
+
+  .btn-row { display: flex; gap: 10px; }
+  .btn { flex: 1; padding: 14px; border: none; border-radius: 12px; font-size: 15px; font-weight: 800; cursor: pointer; color: #fff; }
+  .btn:active { transform: scale(0.96); }
+  .btn-1 { background: var(--accent); }
+  .btn-10 { background: linear-gradient(90deg, #25f4ee, #fe2c55); }
+  .btn-unlock { background: linear-gradient(90deg, #eab308, #f59e0b); color: #000; width: 100%; }
+  .btn-dev { background: #262936; border: 1px solid #3f445b; font-size: 12px; padding: 10px; border-radius: 8px; color: #fff; font-weight: 700; cursor: pointer; }
+
+  .rip-stage { position: fixed; inset: 0; background: radial-gradient(circle at center, #1d2030 0%, #07080b 100%); z-index: 90; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 20px; }
+  .rip-stage.show { display: flex; }
+  .rip-hint { font-size: 15px; font-weight: 900; margin-bottom: 18px; text-align: center; animation: pulse 1.2s infinite; }
+  @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.45; } }
+  .tear-pack { width: 210px; height: 295px; position: relative; cursor: pointer; touch-action: none; }
+  .tear-top { position: absolute; top: 0; left: 0; right: 0; height: 58px; border-radius: 16px 16px 4px 4px; border: 2px solid rgba(255,255,255,0.4); border-bottom: 2px dashed rgba(255,255,255,0.85); display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 900; letter-spacing: 2px; transition: transform 0.45s cubic-bezier(.2,.8,.2,1), opacity 0.4s; z-index: 2; }
+  .tear-body { position: absolute; top: 58px; left: 0; right: 0; bottom: 0; border-radius: 4px 4px 16px 16px; border: 2px solid rgba(255,255,255,0.4); border-top: none; display: flex; flex-direction: column; align-items: center; justify-content: center; font-weight: 900; font-size: 22px; }
+  .tear-pack.ripped .tear-top { transform: translate(140px, -45px) rotate(22deg); opacity: 0; }
+
+  .aura-normal .tear-top, .aura-normal .tear-body { box-shadow: 0 0 25px rgba(37,244,238,0.45); }
+  .aura-gold { animation: shake 0.45s infinite; }
+  .aura-gold .tear-top, .aura-gold .tear-body { box-shadow: 0 0 40px #facc15, 0 0 70px #eab308; border-color: #fef08a; }
+  .aura-rainbow { animation: shake 0.3s infinite; }
+  .aura-rainbow .tear-top, .aura-rainbow .tear-body { box-shadow: 0 0 45px #25f4ee, 0 0 75px #fe2c55, 0 0 100px #facc15; border-color: #fff; }
+  @keyframes shake { 0%, 100% { transform: translate(0,0) rotate(0deg); } 25% { transform: translate(-3px, 2px) rotate(-1.2deg); } 75% { transform: translate(3px, -2px) rotate(1.2deg); } }
+
+  .promo-banner { position: fixed; inset: 0; z-index: 96; display: none; flex-direction: column; justify-content: center; align-items: center; background: rgba(0,0,0,0.85); font-size: 30px; font-weight: 900; text-align: center; }
+  .promo-banner.show { display: flex; animation: zoomPop 0.55s ease-out; }
+  @keyframes zoomPop { 0% { transform: scale(0.3); opacity: 0; } 70% { transform: scale(1.1); opacity: 1; } 100% { transform: scale(1); } }
+
+  .flash-screen { position: fixed; inset: 0; z-index: 95; pointer-events: none; opacity: 0; transition: opacity 0.35s; }
+  .flash-screen.active { opacity: 1; }
+  .flash-normal { background: #fff; }
+  .flash-gold { background: radial-gradient(circle, #fef9c3, #eab308); }
+  .flash-rainbow { background: linear-gradient(135deg, #25f4ee, #facc15, #fe2c55); }
+
+  .overlay { position: fixed; inset: 0; background: rgba(7,8,12,0.95); z-index: 100; display: none; flex-direction: column; justify-content: center; align-items: center; padding: 16px; }
+  .overlay.show { display: flex; }
+  .result-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-height: 74vh; overflow-y: auto; padding: 4px; }
+  .result-grid.single { grid-template-columns: 1fr; max-width: 270px; }
+
+  .card { background: var(--card-bg); border-radius: 14px; padding: 12px 10px; text-align: center; border: 2px solid #444; position: relative; animation: cardIn 0.4s cubic-bezier(.17,.89,.32,1.28); }
+  @keyframes cardIn { 0% { transform: scale(0.4) rotateY(90deg); opacity: 0; } 100% { transform: scale(1) rotateY(0); opacity: 1; } }
+  .rarity-badge { display: inline-block; padding: 2px 10px; border-radius: 6px; font-size: 12px; font-weight: 900; margin-bottom: 6px; }
+  .avatar { width: 58px; height: 58px; border-radius: 50%; margin: 0 auto 6px; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fff; background: #282c3d; border: 2px solid rgba(255,255,255,0.2); overflow: hidden; }
+  .avatar img { width: 100%; height: 100%; object-fit: cover; }
+  .c-name { font-size: 13px; font-weight: 800; margin-bottom: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .c-genre { font-size: 11px; color: var(--sub); margin-bottom: 3px; }
+  .c-followers { font-size: 12px; font-weight: 700; color: var(--cyan); }
+  .new-tag { position: absolute; top: 8px; right: 8px; background: #ef4444; color: #fff; font-size: 10px; font-weight: 900; padding: 2px 5px; border-radius: 4px; }
+
+  .r-N { border-color: #6b7280; } .r-N .rarity-badge { background: #4b5563; }
+  .r-R { border-color: #3b82f6; } .r-R .rarity-badge { background: #2563eb; }
+  .r-SR { border-color: #a855f7; box-shadow: 0 0 12px rgba(168,85,247,0.45); } .r-SR .rarity-badge { background: #9333ea; }
+  .r-SSR { border-color: #eab308; box-shadow: 0 0 18px rgba(234,179,8,0.65); } .r-SSR .rarity-badge { background: linear-gradient(90deg, #ca8a04, #facc15); color: #000; }
+  .r-UR { border-color: #f43f5e; box-shadow: 0 0 22px rgba(244,63,94,0.75); } .r-UR .rarity-badge { background: linear-gradient(90deg, #e11d48, #fb7185); }
+  .r-LR { border-color: #25f4ee; box-shadow: 0 0 24px rgba(37,244,238,0.85), 0 0 24px rgba(254,44,85,0.85); background: linear-gradient(145deg, #1d1930, #2d1729); }
+  .r-LR .rarity-badge { background: linear-gradient(90deg, #25f4ee, #facc15, #fe2c55); color: #000; }
+
+  .zukan-head { display: flex; justify-content: space-between; margin-bottom: 12px; font-size: 13px; color: var(--sub); }
+  .zukan-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  .zukan-item { background: #161822; border-radius: 10px; padding: 8px; text-align: center; border: 1px solid #2a2d3d; }
+  .zukan-item.locked { opacity: 0.35; }
+  .zukan-item .avatar { width: 42px; height: 42px; font-size: 15px; }
+  .zukan-item .c-name { font-size: 11px; }
+
+  .dev-card { background: #161822; border: 1px solid #2f3346; padding: 14px; border-radius: 12px; margin-bottom: 12px; }
+  .dev-card h4 { font-size: 13px; color: var(--dev); margin-bottom: 8px; }
+  .dev-card input, .dev-card textarea { width: 100%; padding: 10px; margin-bottom: 8px; border-radius: 8px; border: 1px solid #333; background: #0b0c10; color: #fff; font-size: 13px; user-select: text; -webkit-user-select: text; }
+  .dev-grid-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">TikTok<span>ガチャ</span><span class="dev-tag" id="devBadge" style="display:none;">DEV</span></div>
+  <div class="head-right">
+    <button class="sound-btn" id="soundBtn" onclick="toggleSound()">🔊</button>
+    <div class="pt-badge"><span id="pt">0</span> pt</div>
+  </div>
+</header>
+
+<div class="tabs">
+  <div class="tab active" onclick="switchTab('gacha', this)">ガチャ</div>
+  <div class="tab" onclick="switchTab('zukan', this)">図鑑 (<span id="zukanCount">0</span>)</div>
+  <div class="tab dev-only" onclick="switchTab('dev', this)">🛠 開発者管理</div>
+</div>
+
+<!-- ガチャ画面 -->
+<div id="tab-gacha" class="section active">
+  <div class="pack-selector" id="packSelector"></div>
+  <div class="pack-box">
+    <div class="pack-title" id="packTitle">スタンダードパック</div>
+    <div class="pack-desc" id="packDesc">実在クリエイターが排出される基本パック</div>
+    <div class="pack-visual theme-std" id="packVisual">
+      <div>TikTok</div>
+      <div style="font-size:11px; margin-top:4px; opacity:0.9;" id="packSub">REAL</div>
+    </div>
+    <div id="packControls"></div>
+  </div>
+  <div style="font-size:11px; color:var(--sub); line-height:1.6;">
+    排出率：LR(1000万~) 0.5% / UR(500万~) 1.5% / SSR(100万~) 6% / SR(50万~) 12% / R(10万~) 30% / N(~10万) 50%
+  </div>
+</div>
+
+<!-- 図鑑画面 -->
+<div id="tab-zukan" class="section">
+  <div class="zukan-head">
+    <span>コンプ率: <strong id="compRate" style="color:#fff;">0%</strong></span>
+    <span onclick="resetData()" style="color:#ef4444; cursor:pointer;">記録リセット</span>
+  </div>
+  <div class="zukan-grid" id="zukanGrid"></div>
+</div>
+
+<!-- 開発者専用タブ -->
+<div id="tab-dev" class="section">
+  <div class="dev-card">
+    <h4>🔗 URL共有リンク（ワンタップコピー）</h4>
+    <div class="dev-grid-btns">
+      <button class="btn-dev" onclick="copyUrl(false)">みんな用URLをコピー</button>
+      <button class="btn-dev" style="border-color:var(--dev); color:var(--dev);" onclick="copyUrl(true)">開発者URLをコピー</button>
+    </div>
+  </div>
+
+  <div class="dev-card">
+    <h4>⚡ デバッグ操作（テスト用）</h4>
+    <div class="dev-grid-btns">
+      <button class="btn-dev" onclick="pt += 5000; save();">+5,000 pt 付与</button>
+      <button class="btn-dev" onclick="creators.forEach(c => owned[c.id] = 1); save();">図鑑全開放</button>
+      <button class="btn-dev" onclick="unlockedPacks = ['std','ent','lif','leg']; save();">全パック解放</button>
+      <button class="btn-dev" style="color:#ef4444;" onclick="resetData()">全データ初期化</button>
+    </div>
+  </div>
+
+  <div class="dev-card">
+    <h4>➕ クリエイター単体追加（画像URL対応）</h4>
+    <input type="text" id="inName" placeholder="名前（例：Bayashi / バヤシ）">
+    <input type="text" id="inGenre" placeholder="ジャンル（コメディ/グルメ/エンタメ/ゲーム/ダンス等）">
+    <input type="number" id="inFollowers" placeholder="フォロワー数（半角数字）">
+    <input type="text" id="inAvatar" placeholder="アイコン画像URL（任意・空欄なら頭文字）">
+    <button class="btn btn-1" style="width:100%; padding:10px; font-size:13px;" onclick="addCreator()">リストに追加</button>
+  </div>
+
+  <div class="dev-card">
+    <h4>📦 JSON一括書き出し / 読み込み</h4>
+    <textarea id="jsonBox" rows="4" placeholder="ここにJSONが表示されます"></textarea>
+    <div class="dev-grid-btns">
+      <button class="btn-dev" onclick="exportJSON()">現在のリストを出力</button>
+      <button class="btn-dev" onclick="importJSON()">JSONから一括反映</button>
+    </div>
+  </div>
+</div>
+
+<!-- 演出＆モーダル -->
+<div class="rip-stage" id="ripStage">
+  <div class="rip-hint" id="ripHint">👆 パックを横スワイプ（またはタップ）で切り裂け！</div>
+  <div class="tear-pack" id="tearPack">
+    <div class="tear-top" id="tearTop">✂ SLIDE TO OPEN ✂</div>
+    <div class="tear-body" id="tearBody"><div>TikTok</div><div style="font-size:12px; margin-top:6px;" id="tearLabel">PACK</div></div>
+  </div>
+</div>
+<div class="promo-banner" id="promoBanner"></div>
+<div class="flash-screen" id="flashScreen"></div>
+<div class="overlay" id="overlay">
+  <div class="result-grid" id="resultGrid"></div>
+  <button class="btn btn-1" style="width:100%; max-width:270px; margin-top:14px;" onclick="closeOverlay()">OK</button>
+</div>
+
+<script>
+// 開発者合言葉ロック（好きな文字に変更可能）
+const DEV_PASS = "2026";
+let IS_DEV = false;
+
+if (new URLSearchParams(window.location.search).get("dev") === "1") {
+  if (sessionStorage.getItem("tt_dev_auth") === "ok") {
+    IS_DEV = true;
+  } else {
+    const input = prompt("開発者パスワードを入力してください：");
+    if (input === DEV_PASS) {
+      sessionStorage.setItem("tt_dev_auth", "ok");
+      IS_DEV = true;
+    } else {
+      alert("パスワードが違います（通常モードで起動します）");
+    }
+  }
+}
+
+if (IS_DEV) {
+  document.body.classList.add("is-dev");
+  document.getElementById("devBadge").style.display = "inline-block";
+}
+
+const DEFAULT_CREATORS = [
+  { id: 1, name: "Bayashi / バヤシ", genre: "グルメ", followers: 55000000 },
+  { id: 2, name: "Junya / じゅんや", genre: "コメディ", followers: 43000000 },
+  { id: 3, name: "Sagawa / さがわ", genre: "コメディ", followers: 35000000 },
+  { id: 4, name: "ISSEI / いっせい", genre: "コメディ", followers: 28000000 },
+  { id: 5, name: "KAZU / カズ", genre: "コメディ", followers: 16500000 },
+  { id: 6, name: "Hayato / はやと", genre: "アート", followers: 14200000 },
+  { id: 7, name: "景井ひな", genre: "エンタメ", followers: 10800000 },
+  { id: 8, name: "HIKAKIN / ヒカキン", genre: "エンタメ", followers: 10200000 },
+  { id: 9, name: "M2DK.マツダ家の日常", genre: "コント", followers: 7200000 },
+  { id: 10, name: "ぞうさんパクパク", genre: "大食い", followers: 6100000 },
+  { id: 11, name: "やみちゃん", genre: "エンタメ", followers: 5800000 },
+  { id: 12, name: "まいぜんシスターズ", genre: "ゲーム", followers: 5600000 },
+  { id: 13, name: "三上悠亜", genre: "エンタメ", followers: 5400000 },
+  { id: 14, name: "コムドット", genre: "トーク", followers: 5300000 },
+  { id: 15, name: "なえなの", genre: "ライフスタイル", followers: 5200000 },
+  { id: 16, name: "チョコプラ公式", genre: "コント", followers: 5150000 },
+  { id: 17, name: "Nissy / 西島隆弘", genre: "ダンス", followers: 5100000 },
+  { id: 18, name: "平成フラミンゴ", genre: "トーク", followers: 5050000 },
+  { id: 19, name: "大食い魔女菅原", genre: "大食い", followers: 4100000 },
+  { id: 20, name: "けんた食堂", genre: "料理", followers: 3400000 },
+  { id: 21, name: "ばんばんざい", genre: "トーク", followers: 3200000 },
+  { id: 22, name: "スカイピース", genre: "エンタメ", followers: 3100000 },
+  { id: 23, name: "修一朗", genre: "Vlog", followers: 2600000 },
+  { id: 24, name: "キヨ。", genre: "ゲーム", followers: 2400000 },
+  { id: 25, name: "はじめしゃちょー", genre: "エンタメ", followers: 2300000 },
+  { id: 26, name: "フィッシャーズ", genre: "エンタメ", followers: 2100000 },
+  { id: 27, name: "MINAMI / みなみ", genre: "ダンス", followers: 1950000 },
+  { id: 28, name: "ローカルカンピオーネ", genre: "ダンス", followers: 1800000 },
+  { id: 29, name: "とうあ", genre: "美容", followers: 1750000 },
+  { id: 30, name: "中町綾", genre: "ライフスタイル", followers: 1650000 },
+  { id: 31, name: "あかせあかり", genre: "コスプレ", followers: 1500000 },
+  { id: 32, name: "えみ姉", genre: "ライフスタイル", followers: 1400000 },
+  { id: 33, name: "せりしゅん", genre: "エンタメ", followers: 1300000 },
+  { id: 34, name: "もっちゃんねる", genre: "グルメ", followers: 1250000 },
+  { id: 35, name: "むくえな", genre: "トーク", followers: 1200000 },
+  { id: 36, name: "東海オンエア公式", genre: "エンタメ", followers: 1150000 },
+  { id: 37, name: "カノックスター", genre: "グルメ", followers: 950000 },
+  { id: 38, name: "ゆーり", genre: "ダンス", followers: 920000 },
+  { id: 39, name: "くれいじーまぐねっと", genre: "トーク", followers: 890000 },
+  { id: 40, name: "あやんぬ", genre: "美容", followers: 850000 },
+  { id: 41, name: "こたつ（フォーエイト）", genre: "ダンス", followers: 820000 },
+  { id: 42, name: "レペゼンフォックス公式", genre: "エンタメ", followers: 760000 },
+  { id: 43, name: "あさぎーにょ", genre: "アート", followers: 710000 },
+  { id: 44, name: "水溜りボンド", genre: "エンタメ", followers: 690000 },
+  { id: 45, name: "りょうくんグルメ", genre: "グルメ", followers: 650000 },
+  { id: 46, name: "コスメヲタちゃんねるサラ", genre: "美容", followers: 610000 },
+  { id: 47, name: "カジサック", genre: "トーク", followers: 580000 },
+  { id: 48, name: "HIKAKIN GAMES", genre: "ゲーム", followers: 560000 },
+  { id: 49, name: "リュウジのバズレシピ", genre: "料理", followers: 540000 },
+  { id: 50, name: "パパラピーズ", genre: "トーク", followers: 520000 },
+  { id: 51, name: "エミリン", genre: "トーク", followers: 480000 },
+  { id: 52, name: "すしらーめん《りく》", genre: "エンタメ", followers: 460000 },
+  { id: 53, name: "きまぐれクック", genre: "料理", followers: 440000 },
+  { id: 54, name: "丸山礼", genre: "コント", followers: 410000 },
+  { id: 55, name: "ヒカル", genre: "トーク", followers: 390000 },
+  { id: 56, name: "朝倉未来", genre: "ライフスタイル", followers: 370000 },
+  { id: 57, name: "ラファエル", genre: "エンタメ", followers: 340000 },
+  { id: 58, name: "狩野英孝", genre: "ゲーム", followers: 320000 },
+  { id: 59, name: "川口春奈", genre: "ライフスタイル", followers: 290000 },
+  { id: 60, name: "本田翼", genre: "ゲーム", followers: 270000 },
+  { id: 61, name: "仲里依紗", genre: "ライフスタイル", followers: 250000 },
+  { id: 62, name: "江頭2:50（エガちゃんねる）", genre: "コメディ", followers: 230000 },
+  { id: 63, name: "霜降り明星せいや", genre: "コント", followers: 210000 },
+  { id: 64, name: "かまいたち公式", genre: "トーク", followers: 180000 },
+  { id: 65, name: "中田敦彦", genre: "雑学", followers: 150000 },
+  { id: 66, name: "QuizKnock / クイズノック", genre: "雑学", followers: 120000 },
+  { id: 67, name: "西村ひろゆき", genre: "雑学", followers: 95000 },
+  { id: 68, name: "メンタリストDaiGo", genre: "雑学", followers: 88000 },
+  { id: 69, name: "堀江貴文 / ホリエモン", genre: "雑学", followers: 82000 },
+  { id: 70, name: "もちまる日記", genre: "ライフスタイル", followers: 76000 },
+  { id: 71, name: "加藤純一", genre: "ゲーム", followers: 71000 },
+  { id: 72, name: "釈迦 / SHAKA", genre: "ゲーム", followers: 65000 },
+  { id: 73, name: "StylishNoob / 関優太", genre: "ゲーム", followers: 59000 },
+  { id: 74, name: "k4sen", genre: "ゲーム", followers: 53000 },
+  { id: 75, name: "Vaundy", genre: "アート", followers: 48000 },
+  { id: 76, name: "Ado", genre: "アート", followers: 42000 },
+  { id: 77, name: "YOASOBI", genre: "アート", followers: 36000 },
+  { id: 78, name: "藤井風", genre: "アート", followers: 29000 },
+  { id: 79, name: "米津玄師", genre: "アート", followers: 21000 },
+  { id: 80, name: "Official髭男dism", genre: "アート", followers: 14000 }
+];
+
+const PACKS = [
+  { id: "std", name: "スタンダードパック", sub: "STANDARD", desc: "実在クリエイターが排出される基本パック", cost: 0, theme: "theme-std", filter: () => true },
+  { id: "ent", name: "エンタメ・バズパック", sub: "ENTERTAINMENT", desc: "コメディ・コント・大食い・ゲーム・トーク特化", cost: 300, theme: "theme-ent", filter: c => ["コメディ","コント","大食い","エンタメ","グルメ","トーク","ゲーム"].includes(c.genre) },
+  { id: "lif", name: "ライフ・表現パック", sub: "LIFESTYLE & ART", desc: "料理・ダンス・Vlog・コスプレ・美容・雑学・音楽特化", cost: 800, theme: "theme-lif", filter: c => ["料理","ダンス","Vlog","コスプレ","雑学","ライフスタイル","アート","美容"].includes(c.genre) },
+  { id: "leg", name: "100万超えレジェンド", sub: "LEGEND SSR+", desc: "フォロワー100万人以上（SSR以上確定！）", cost: 2000, theme: "theme-leg", filter: c => c.followers >= 1000000 }
+];
+
+const RARITY_TABLE = [
+  { key: "LR", min: 10000000, rate: 0.5, pt: 500, rank: 6 },
+  { key: "UR", min: 5000000,  rate: 1.5, pt: 200, rank: 5 },
+  { key: "SSR", min: 1000000, rate: 6.0, pt: 80,  rank: 4 },
+  { key: "SR", min: 500000,   rate: 12.0, pt: 30, rank: 3 },
+  { key: "R",  min: 100000,   rate: 30.0, pt: 10, rank: 2 },
+  { key: "N",  min: 0,        rate: 50.0, pt: 5,  rank: 1 }
+];
+
+function safeGet(k, fb) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : fb; } catch (e) { return fb; } }
+
+let creators = safeGet("tt_creators_v3", [...DEFAULT_CREATORS]);
+let owned = safeGet("tt_owned_v3", {});
+let pt = Number(safeGet("tt_pt_v3", 0)) || 0;
+let unlockedPacks = safeGet("tt_packs_v3", ["std"]);
+let currentPackId = "std";
+let pendingResults = [];
+let isRipping = false, isPromo = false, soundOn = true, audioCtx = null;
+
+function playTone(type) {
+  if (!soundOn) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    const now = audioCtx.currentTime;
+    if (type === "rip") {
+      const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+      o.type = "sawtooth"; o.frequency.setValueAtTime(180, now); o.frequency.exponentialRampToValueAtTime(920, now + 0.22);
+      g.gain.setValueAtTime(0.18, now); g.gain.exponentialRampToValueAtTime(0.01, now + 0.24);
+      o.connect(g); g.connect(audioCtx.destination); o.start(now); o.stop(now + 0.25);
+    } else if (type === "gold" || type === "rainbow") {
+      const notes = type === "rainbow" ? [523, 659, 784, 1046, 1318, 1568] : [523, 659, 784, 1046];
+      notes.forEach((f, i) => {
+        const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+        o.type = type === "rainbow" ? "sine" : "triangle";
+        o.frequency.setValueAtTime(f, now + i * 0.06);
+        g.gain.setValueAtTime(0.16, now + i * 0.06); g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.06 + 0.5);
+        o.connect(g); g.connect(audioCtx.destination); o.start(now + i * 0.06); o.stop(now + i * 0.06 + 0.52);
+      });
+    }
+  } catch (e) {}
+}
+
+function toggleSound() { soundOn = !soundOn; document.getElementById("soundBtn").textContent = soundOn ? "🔊" : "🔇"; }
+function getRarity(f) { return RARITY_TABLE.find(r => f >= r.min) || RARITY_TABLE[5]; }
+function formatNum(n) { return n >= 10000 ? (n / 10000).toFixed(1).replace(/\.0$/, "") + "万" : n.toLocaleString(); }
+function avatarHTML(c) { return c.avatarUrl ? `<img src="${c.avatarUrl}" alt="">` : c.name.slice(0, 1); }
+
+function save() {
+  try {
+    localStorage.setItem("tt_creators_v3", JSON.stringify(creators));
+    localStorage.setItem("tt_owned_v3", JSON.stringify(owned));
+    localStorage.setItem("tt_pt_v3", JSON.stringify(pt));
+    localStorage.setItem("tt_packs_v3", JSON.stringify(unlockedPacks));
+  } catch (e) {}
+  updateUI();
+}
+
+function updateUI() {
+  document.getElementById("pt").textContent = pt.toLocaleString();
+  const ownedCount = Object.keys(owned).length;
+  document.getElementById("zukanCount").textContent = `${ownedCount}/${creators.length}`;
+  document.getElementById("compRate").textContent = Math.round((ownedCount / creators.length) * 100) + "%";
+  renderPackSelector(); renderCurrentPack(); renderZukan();
+}
+
+function renderPackSelector() {
+  document.getElementById("packSelector").innerHTML = PACKS.map(p => {
+    const u = unlockedPacks.includes(p.id);
+    return `<div class="p-chip ${p.id === currentPackId ? 'active' : ''} ${u ? '' : 'locked'}" onclick="selectPack('${p.id}')">${u ? '' : '🔒 '}${p.name}</div>`;
+  }).join("");
+}
+
+function selectPack(id) { currentPackId = id; renderPackSelector(); renderCurrentPack(); }
+
+function renderCurrentPack() {
+  const p = PACKS.find(x => x.id === currentPackId);
+  const u = unlockedPacks.includes(p.id);
+  document.getElementById("packTitle").textContent = p.name;
+  document.getElementById("packDesc").textContent = p.desc;
+  document.getElementById("packSub").textContent = p.sub;
+  document.getElementById("packVisual").className = "pack-visual " + p.theme;
+  document.getElementById("packControls").innerHTML = u
+    ? `<div class="btn-row"><button class="btn btn-1" onclick="startGacha(1)">1回引く</button><button class="btn btn-10" onclick="startGacha(10)">10連引く</button></div>`
+    : `<button class="btn btn-unlock" onclick="unlockPack('${p.id}')">🔓 ${p.cost.toLocaleString()} pt でパックを解放する</button>`;
+}
+
+function unlockPack(id) {
+  const p = PACKS.find(x => x.id === id);
+  if (pt < p.cost) return alert(`ポイント不足（必要: ${p.cost}pt）`);
+  pt -= p.cost; unlockedPacks.push(id); playTone("gold"); save();
+}
+
+function rollOne(pool) {
+  const rand = Math.random() * 100;
+  let acc = 0, cr = RARITY_TABLE[5];
+  for (const r of RARITY_TABLE) { acc += r.rate; if (rand < acc) { cr = r; break; } }
+  const rp = pool.filter(c => getRarity(c.followers).key === cr.key);
+  const fp = rp.length ? rp : pool;
+  const picked = fp[Math.floor(Math.random() * fp.length)];
+  const rInfo = getRarity(picked.followers);
+  const isNew = !owned[picked.id];
+  owned[picked.id] = (owned[picked.id] || 0) + 1;
+  pt += rInfo.pt;
+  return { creator: picked, rarity: rInfo, isNew };
+}
+
+function startGacha(times) {
+  const p = PACKS.find(x => x.id === currentPackId);
+  const pool = creators.filter(p.filter);
+  const targetPool = pool.length ? pool : creators;
+  pendingResults = [];
+  for (let i = 0; i < times; i++) pendingResults.push(rollOne(targetPool));
+  save();
+
+  const maxRank = Math.max(...pendingResults.map(r => r.rarity.rank));
+  isPromo = (maxRank >= 4 && Math.random() < 0.35);
+  let aura = "aura-normal", hint = "👆 パックを横スワイプ（またはタップ）で切り裂け！";
+  if (!isPromo) {
+    if (maxRank >= 5) { aura = "aura-rainbow"; hint = "🌈 超激熱！！UR以上確定！！切り裂け！！"; }
+    else if (maxRank === 4) { aura = "aura-gold"; hint = "✨ 激熱！！SSR以上確定！！切り裂け！！"; }
+  }
+  const tp = document.getElementById("tearPack");
+  tp.className = "tear-pack " + aura;
+  document.getElementById("tearTop").className = "tear-top " + p.theme;
+  document.getElementById("tearBody").className = "tear-body " + p.theme;
+  document.getElementById("tearLabel").textContent = p.sub;
+  document.getElementById("ripHint").textContent = hint;
+  isRipping = false;
+  document.getElementById("ripStage").classList.add("show");
+}
+
+function executeRip() {
+  if (isRipping) return;
+  isRipping = true; playTone("rip");
+  document.getElementById("tearPack").classList.add("ripped");
+  const maxRank = Math.max(...pendingResults.map(r => r.rarity.rank));
+  setTimeout(() => {
+    document.getElementById("ripStage").classList.remove("show");
+    if (isPromo) {
+      const b = document.getElementById("promoBanner");
+      b.style.color = maxRank >= 5 ? "#25f4ee" : "#facc15";
+      b.innerHTML = maxRank >= 5 ? "⚡ 昇格！！ ⚡<br><span style='color:#fe2c55'>UR以上確定！！</span>" : "⚡ 昇格！！ ⚡<br><span style='color:#fff'>SSR以上確定！！</span>";
+      b.classList.add("show"); playTone(maxRank >= 5 ? "rainbow" : "gold");
+      setTimeout(() => { b.classList.remove("show"); triggerFlash(maxRank); }, 950);
+    } else {
+      if (maxRank >= 5) playTone("rainbow"); else if (maxRank === 4) playTone("gold");
+      triggerFlash(maxRank);
+    }
+  }, 420);
+}
+
+function triggerFlash(maxRank) {
+  const f = document.getElementById("flashScreen");
+  f.className = "flash-screen active " + (maxRank >= 5 ? "flash-rainbow" : maxRank === 4 ? "flash-gold" : "flash-normal");
+  setTimeout(() => { f.classList.remove("active"); showResults(); }, 320);
+}
+
+const tearEl = document.getElementById("tearPack");
+let startX = 0;
+tearEl.addEventListener("touchstart", e => { startX = e.touches[0].clientX; });
+tearEl.addEventListener("touchmove", e => { if (Math.abs(e.touches[0].clientX - startX) > 35) executeRip(); });
+tearEl.addEventListener("click", executeRip);
+
+function showResults() {
+  const grid = document.getElementById("resultGrid");
+  grid.className = "result-grid" + (pendingResults.length === 1 ? " single" : "");
+  grid.innerHTML = pendingResults.map(res => `
+    <div class="card r-${res.rarity.key}">
+      ${res.isNew ? '<span class="new-tag">NEW</span>' : ''}
+      <div class="rarity-badge">${res.rarity.key}</div>
+      <div class="avatar">${avatarHTML(res.creator)}</div>
+      <div class="c-name">${res.creator.name}</div>
+      <div class="c-genre">${res.creator.genre}</div>
+      <div class="c-followers">${formatNum(res.creator.followers)}人</div>
+    </div>`).join("");
+  document.getElementById("overlay").classList.add("show");
+}
+
+function closeOverlay() { document.getElementById("overlay").classList.remove("show"); }
+
+function renderZukan() {
+  const sorted = [...creators].sort((a, b) => b.followers - a.followers);
+  document.getElementById("zukanGrid").innerHTML = sorted.map(c => {
+    const count = owned[c.id] || 0, r = getRarity(c.followers);
+    return `<div class="zukan-item ${count ? 'r-' + r.key : 'locked'}">
+      <div style="font-size:10px; font-weight:900; margin-bottom:4px;">${r.key} ${count ? '×' + count : ''}</div>
+      <div class="avatar">${count ? avatarHTML(c) : '?'}</div>
+      <div class="c-name">${count ? c.name : '？？？'}</div>
+    </div>`;
+  }).join("");
+}
+
+function addCreator() {
+  const name = document.getElementById("inName").value.trim();
+  const genre = document.getElementById("inGenre").value.trim() || "エンタメ";
+  const followers = Number(document.getElementById("inFollowers").value);
+  const avatarUrl = document.getElementById("inAvatar").value.trim();
+  if (!name || isNaN(followers)) return alert("名前とフォロワー数を入力してください");
+  creators.push({ id: Date.now(), name, genre, followers, ...(avatarUrl ? { avatarUrl } : {}) });
+  document.getElementById("inName").value = document.getElementById("inGenre").value = document.getElementById("inFollowers").value = document.getElementById("inAvatar").value = "";
+  save(); alert("追加しました！");
+}
+
+function exportJSON() {
+  document.getElementById("jsonBox").value = JSON.stringify(creators, null, 2);
+}
+
+function importJSON() {
+  try {
+    const arr = JSON.parse(document.getElementById("jsonBox").value);
+    if (!Array.isArray(arr)) throw new Error();
+    creators = arr; save(); alert(`${creators.length}件を読み込みました`);
+  } catch (e) { alert("JSONの形式が正しくありません"); }
+}
+
+function copyUrl(dev) {
+  const base = window.location.origin + window.location.pathname;
+  const target = dev ? `${base}?dev=1` : base;
+  navigator.clipboard?.writeText(target).then(() => alert(`コピーしました：\n${target}`)).catch(() => prompt("コピーしてください：", target));
+}
+
+function switchTab(name, el) {
+  document.querySelectorAll(".tab").forEach(t => t.classList.remove("active"));
+  document.querySelectorAll(".section").forEach(s => s.classList.remove("active"));
+  el.classList.add("active");
+  document.getElementById("tab-" + name).classList.add("active");
+}
+
+function resetData() {
+  if (!confirm("記録を初期化しますか？")) return;
+  owned = {}; pt = 0; unlockedPacks = ["std"]; currentPackId = "std"; save();
+}
+
+updateUI();
+</script>
+</body>
+</html>
